@@ -129,7 +129,26 @@ function rememberMessageId(group, messageId) {
 }
 
 function shouldRebuildRoleMessages(ids) {
-  return ids[MESSAGE_LAYOUT_VERSION_KEY] !== MESSAGE_LAYOUT_VERSION;
+  return (
+    ids[MESSAGE_LAYOUT_VERSION_KEY] !== undefined &&
+    ids[MESSAGE_LAYOUT_VERSION_KEY] !== MESSAGE_LAYOUT_VERSION
+  );
+}
+
+function adoptExistingMessages(groups, existing, ids) {
+  let adopted = 0;
+
+  for (const group of groups) {
+    const message = existing.get(group.id);
+    if (!message || !validId(message.id) || ids[group.id] === message.id) {
+      continue;
+    }
+
+    ids[group.id] = message.id;
+    adopted += 1;
+  }
+
+  return adopted;
 }
 
 function markRoleMessagesCurrent(ids) {
@@ -342,25 +361,12 @@ const ensureAll = singleFlight(async (client) => {
     );
   });
 
-  const missing = GROUPS.some((group) => !storedMessageId(group));
-  const existing = missing
-    ? await findExistingMessages(client, channel)
-    : new Map();
-
-  let adopted = 0;
-
-  for (const group of GROUPS) {
-    if (storedMessageId(group)) continue;
-
-    const found = existing.get(group.id);
-    if (!found) continue;
-
-    rememberMessageId(group, found.id);
-    adopted += 1;
-  }
+  const existing = await findExistingMessages(client, channel);
+  const adopted = adoptExistingMessages(GROUPS, existing, savedIds);
 
   if (adopted > 0) {
-    console.log(`${TAG} 🔗 ${adopted} mensaje(s) existente(s) reutilizados`);
+    saveIds();
+    console.log(`${TAG} 🔗 ${adopted} ID(s) reconciliados con mensajes existentes`);
   }
 
   let allMessagesReady = true;
@@ -633,6 +639,7 @@ module.exports = {
   ensureAll,
   ensureConfiguredRoles,
   addRoleReactions,
+  adoptExistingMessages,
   markRoleMessagesCurrent,
   rebuildMessageIfRequested,
   shouldRebuildRoleMessages,

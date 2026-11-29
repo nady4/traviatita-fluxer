@@ -62,7 +62,7 @@ El puente Discord ↔ Fluxer se inicia junto con el bot principal cuando existe 
 
 ## 💾 Estado y persistencia
 
-El proyecto guarda los IDs de los mensajes de autoasignación en `data/autoroles.json`. Ese archivo se incluye en el ZIP; conserva una copia si el hosting usa almacenamiento efímero.
+El proyecto guarda los IDs de los mensajes de autoasignación en `data/autoroles.json`. Ese archivo se incluye en el ZIP; al iniciar, el bot busca los menús ya publicados y reconcilia los IDs, aunque el hosting restaure una copia antigua, para no crear mensajes duplicados.
 
 ## 🗂️ Estructura
 

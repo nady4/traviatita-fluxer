@@ -22,12 +22,18 @@ function categoryName(channel, categories) {
   return categories.get(channel.parentId)?.name ?? "";
 }
 
-function isExcluded(channel, exclude) {
-  if (!exclude?.length) return false;
+function isExcluded(channel, exclude, excludePrefixes = []) {
+  if (!exclude?.length && !excludePrefixes?.length) return false;
   const name = normalizeName(channel.name);
-  return exclude.some((item) => {
+  const excludedByName = (exclude ?? []).some((item) => {
     const normalized = normalizeName(item);
     return normalized === name || String(item) === String(channel.id);
+  });
+  if (excludedByName) return true;
+
+  return excludePrefixes.some((item) => {
+    const prefix = normalizeName(item);
+    return prefix && (name === prefix || name.startsWith(`${prefix} `));
   });
 }
 
@@ -56,12 +62,12 @@ async function buildMapping({
   const discordChatChannels = discordChannels.filter(
     (channel) =>
       DISCORD_CHAT_TYPES.has(channel.type) &&
-      !isExcluded(channel, config.exclude)
+      !isExcluded(channel, config.exclude, config.excludePrefixes)
   );
   const fluxerChatChannels = fluxerChannels.filter(
     (channel) =>
       FLUXER_CHAT_TYPES.has(channel.type) &&
-      !isExcluded(channel, config.exclude)
+      !isExcluded(channel, config.exclude, config.excludePrefixes)
   );
   const unmatchedFluxerChannels = [...fluxerChatChannels];
 

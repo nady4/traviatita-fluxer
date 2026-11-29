@@ -1,14 +1,13 @@
 {
   "name": "traviatita-fluxer",
   "version": "1.0.0",
-  "description": "Bot de Fluxer con recordatorios de hormonas, contador de HRT y herramientas de comunidad",
+  "description": "Bot de Fluxer con auto roles, moderación y puente con Discord",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
     "test": "node --test",
     "package": "node scripts/package.js",
-    "setup": "node scripts/setup.js",
     "bridge": "node bridge/index.js",
     "bridge:setup": "node bridge/setup.js"
   },
@@ -16,8 +15,7 @@
     "fluxer",
     "fluxerjs",
     "bot",
-    "hrt",
-    "estradiol"
+    "bridge"
   ],
   "author": "nady4 <dev@nady4.com>",
   "license": "ISC",

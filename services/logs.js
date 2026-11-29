@@ -1,7 +1,6 @@
 const { EmbedBuilder, Events } = require("@fluxerjs/core");
 const config = require("../config");
 const { isSystemMessage, sendToChannel, timestamp, userLabel } = require("../utils/fluxer");
-const verificaciones = require("./verificaciones");
 
 const TAG = "📝 [logs]";
 const MAX_CACHE = 2000;
@@ -55,11 +54,7 @@ function sameAttachments(left, right) {
 }
 
 function canLogMessage(message) {
-  return (
-    !!message?.guildId &&
-    !isSystemMessage(message) &&
-    !verificaciones.isVerificationChannel(message.channelId)
-  );
+  return !!message?.guildId && !isSystemMessage(message);
 }
 
 function remember(message) {

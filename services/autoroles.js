@@ -26,7 +26,9 @@ const UNICODE_EMOJI = {
   biohazard: "☣️",
   radioactive: "☢️",
   mobile_phone_off: "📴",
-  black_heart: "🖤"
+  black_heart: "🖤",
+  mag: "🔎",
+  ribbon: "🎀"
 };
 
 function unicodeEmoji(shortcode) {
@@ -49,6 +51,22 @@ let TRACKED_ROLE_IDS = new Set();
 
 function validId(value) {
   return /^\d{17,20}$/.test(value ?? "");
+}
+
+async function ensureConfiguredRoles(guild) {
+  const roles = config.roleGroups.flatMap((group) => group.roles ?? [])
+    .filter((role) => role.createIfMissing);
+  if (roles.length === 0) return;
+
+  const fetchedRoles = await guild.fetchRoles();
+  for (const role of roles) {
+    const existing = fetchedRoles.find(
+      (candidate) => candidate.name.toLowerCase() === role.name.toLowerCase()
+    );
+    const resolved = existing ?? await guild.createRole({ name: role.name });
+    role.id = resolved.id;
+    if (!existing) console.log(`${TAG} ✅ rol "${role.name}" creado`);
+  }
 }
 
 function buildGroups() {
@@ -75,9 +93,7 @@ function buildGroups() {
   );
 }
 
-const ID_STORE = store.create("autoroles.json", TAG, {
-  dir: store.repoDataDir()
-});
+const ID_STORE = store.create("autoroles.json", TAG);
 let savedIds = ID_STORE.load({});
 if (!savedIds || typeof savedIds !== "object" || Array.isArray(savedIds)) {
   savedIds = {};
@@ -170,7 +186,7 @@ function matchesGroup(message, group) {
   return (message.embeds ?? []).some(
     (embed) =>
       normalizeText(embed.title) === normalizeText(group.title) &&
-      group.roles.every((role) => matchesRoleLine(embed.description, role))
+      group.roles.some((role) => matchesRoleLine(embed.description, role))
   );
 }
 
@@ -276,14 +292,15 @@ async function ensureMessage(client, channel, group, guild) {
 }
 
 const ensureAll = singleFlight(async (client) => {
-  if (GROUPS.length === 0) buildGroups();
-
   const channel = await getTextChannel(client, config.channels.roles);
   const guild = await channelGuild(client, channel);
 
   if (!guild) {
     throw new Error("no pude resolver el servidor del canal de roles");
   }
+
+  await ensureConfiguredRoles(guild);
+  buildGroups();
 
   await ensureMemberCache(guild).catch((err) => {
     console.error(
@@ -510,8 +527,6 @@ async function applyReaction(client, payload, add) {
 }
 
 function start(client) {
-  buildGroups();
-
   client.on(Events.MessageReactionAdd, (payload) => {
     applyReaction(client, payload, true).catch((err) => {
       console.error(`${TAG} ⚠️ error al asignar:`, err.message);
@@ -567,6 +582,7 @@ function start(client) {
 module.exports = {
   start,
   ensureAll,
+  ensureConfiguredRoles,
   get GROUPS() {
     return GROUPS;
   }

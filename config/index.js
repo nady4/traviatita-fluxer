@@ -21,42 +21,12 @@ function optionalSnowflake(name) {
   return value;
 }
 
-function positiveInt(name, fallback) {
-  const raw = process.env[name];
-  if (!raw && fallback !== undefined) return fallback;
-  const value = Number.parseInt(raw ?? "", 10);
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`${name} debe ser un entero mayor a 0`);
-  }
-  return value;
-}
-
-function timeZone(name, fallback) {
-  const value = process.env[name] || fallback;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
-  } catch {
-    throw new Error(`${name} debe ser una zona horaria IANA válida`);
-  }
-  return value;
-}
-
 const config = {
   token: required("TOKEN"),
   guildId: optionalSnowflake("GUILD_ID"),
   roles: ids.roles ?? {},
   channels: ids.channels ?? {},
-  roleGroups: Array.isArray(ids.roleGroups) ? ids.roleGroups : [],
-  tweetUserId: optionalSnowflake("TWEET_USER_ID"),
-  verificationEnabled: process.env.VERIFICATION_ENABLED === "true",
-  tweetCheckMinutes: positiveInt("TWEET_CHECK_MINUTES", 5),
-  stockCheckMinutes: positiveInt("STOCK_CHECK_MINUTES", 1),
-  stockSummaryTz: timeZone(
-    "STOCK_SUMMARY_TZ",
-    "America/Argentina/Buenos_Aires"
-  ),
-  stateDir: process.env.STATE_DIR || undefined,
-  prefix: process.env.PREFIX || "!"
+  roleGroups: Array.isArray(ids.roleGroups) ? ids.roleGroups : []
 };
 
 function normalizeName(value) {
@@ -176,7 +146,7 @@ async function resolveGuildConfig(client) {
         }
       }
 
-      if (result.status === "missing") {
+      if (result.status === "missing" && !role.createIfMissing) {
         missing.push(`rol de grupo ${group.id}/${role.name} (${candidate})`);
       }
     }

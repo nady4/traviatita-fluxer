@@ -9,7 +9,7 @@ const { ChannelType, Events } = require("discord.js");
 const { ChannelType: FluxerChannelType } = require("@fluxerjs/core");
 const { waitForDiscordReady } = require("./index");
 const config = require("./config");
-const { buildMapping } = require("./mapping");
+const { buildMapping, isExcluded } = require("./mapping");
 
 test("bridge readiness resolves on discord.js clientReady", async () => {
   const client = new EventEmitter();
@@ -18,6 +18,54 @@ test("bridge readiness resolves on discord.js clientReady", async () => {
   client.emit(Events.ClientReady);
 
   await ready;
+});
+
+test("verification channels and generated tickets are excluded from the bridge", async () => {
+  assert.equal(
+    isExcluded(
+      { id: "verify", name: "verificacion" },
+      config.exclude,
+      config.excludePrefixes
+    ),
+    true
+  );
+  assert.equal(
+    isExcluded(
+      { id: "ticket", name: "verificacion-lucia" },
+      config.exclude,
+      config.excludePrefixes
+    ),
+    true
+  );
+  assert.equal(
+    isExcluded(
+      { id: "general", name: "general" },
+      config.exclude,
+      config.excludePrefixes
+    ),
+    false
+  );
+
+  const discordChannels = new Map([
+    ["d-verify", { id: "d-verify", name: "verificacion", type: ChannelType.GuildText }],
+    ["d-ticket", { id: "d-ticket", name: "verificacion-lucia", type: ChannelType.GuildText }],
+    ["d-general", { id: "d-general", name: "general", type: ChannelType.GuildText }]
+  ]);
+  const fluxerChannels = [
+    { id: "f-verify", name: "verificacion", type: FluxerChannelType.GuildText },
+    { id: "f-ticket", name: "verificacion-lucia", type: FluxerChannelType.GuildText },
+    { id: "f-general", name: "general", type: FluxerChannelType.GuildText }
+  ];
+  const mapping = await buildMapping({
+    discordGuild: { channels: { fetch: async () => discordChannels } },
+    fluxerGuild: { fetchChannels: async () => fluxerChannels },
+    config: { ...config, createChannels: [] }
+  });
+
+  assert.deepEqual([...mapping.discordToFluxer.entries()], [
+    ["d-general", "f-general"]
+  ]);
+  assert.equal(mapping.missing.length, 0);
 });
 
 test("requested Discord channels are created in Fluxer and mapped", async () => {

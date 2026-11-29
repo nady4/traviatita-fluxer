@@ -44,6 +44,8 @@ const DEFAULT_CREATE_CHANNELS = [
   "🔔．alertas﹒diy",
   "travinga"
 ];
+const DEFAULT_EXCLUDE_CHANNELS = ["verificacion"];
+const DEFAULT_EXCLUDE_CHANNEL_PREFIXES = ["verificacion"];
 
 const dataDir = path.join(__dirname, "..", "data");
 
@@ -65,7 +67,10 @@ const config = {
     "BRIDGE_CREATE_CATEGORY_NAME",
     "traviata 🍓"
   ),
-  exclude: list("BRIDGE_EXCLUDE"),
+  exclude: [
+    ...new Set([...DEFAULT_EXCLUDE_CHANNELS, ...list("BRIDGE_EXCLUDE")])
+  ],
+  excludePrefixes: DEFAULT_EXCLUDE_CHANNEL_PREFIXES,
   dataDir,
   webhooksFile: path.join(dataDir, "bridge-webhooks.json"),
   messagesFile: path.join(dataDir, "bridge-messages.json"),

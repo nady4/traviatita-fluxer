@@ -1,6 +1,5 @@
 const { Client, Events } = require("@fluxerjs/core");
 const config = require("./config");
-const { loadCommands } = require("./handlers/loadCommands");
 const { loadEvents } = require("./handlers/loadEvents");
 
 async function main() {
@@ -29,7 +28,6 @@ async function main() {
     );
   });
 
-  client.commands = loadCommands();
   loadEvents(client);
 
   try {

@@ -2,25 +2,14 @@
   "roles": {
     "traviatense": "traviatense",
     "bot": "bot",
-    "admin500kg": "500kg",
-    "admin200kg": "200kg",
-    "admin150kg": "150kg",
     "verificado100kg": "100kg",
-    "preso": "preso",
-    "cuck": "cuck",
-    "otokonoko": "otokonoko",
-    "astrovials": "astrovials"
+    "preso": "preso"
   },
   "channels": {
-    "quilombo": "quilombo",
-    "stock": "stock",
     "general": "general",
-    "verificacion": "verificacion",
-    "jaula": "jaula",
     "reglas": "reglas",
     "roles": "roles",
     "logs": "logs",
-    "admin": "admin",
     "staff": "staff"
   },
   "roleGroups": [
@@ -95,6 +84,8 @@
         { "name": "mujer", "id": "mujer", "emoji": ":pink_heart:" },
         { "name": "trans", "id": "trans", "emoji": ":purple_heart:" },
         { "name": "cis", "id": "cis", "emoji": ":green_heart:" },
+        { "name": "chaser", "id": "chaser", "emoji": ":mag:", "createIfMissing": true },
+        { "name": "femboy", "id": "femboy", "emoji": ":ribbon:", "createIfMissing": true },
         { "name": "no binarie", "id": "no binarie", "emoji": ":yellow_heart:" },
         { "name": "repper/pre-hrt", "id": "repper/pre-hrt", "emoji": ":heart:" }
       ]

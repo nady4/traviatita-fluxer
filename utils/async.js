@@ -1,7 +1,3 @@
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function singleFlight(fn) {
   let inFlight = null;
   return function (...args) {
@@ -16,4 +12,4 @@ function singleFlight(fn) {
   };
 }
 
-module.exports = { sleep, singleFlight };
+module.exports = { singleFlight };

@@ -1,77 +1,11 @@
-const { AttachmentBuilder, EmbedBuilder } = require("@fluxerjs/core");
+const { AttachmentBuilder, EmbedBuilder, Events } = require("@fluxerjs/core");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const cal = require("../utils/calendario");
-const store = require("../lib/store");
 const config = require("../config");
-const { sendToChannel, userTag } = require("../utils/fluxer");
+const { sendToChannel } = require("../utils/fluxer");
 
 const TAG = "🚪 [miembros]";
-const STORE = store.create("miembros.json", TAG);
 const AVATAR_SIZE = 256;
 const AVATAR_RING = "#ff8ad8";
-
-let state = loadState();
-
-function loadState() {
-  const raw = STORE.load({});
-  return { days: raw.days ?? {} };
-}
-
-function saveState() {
-  STORE.save(state);
-}
-
-function empty() {
-  return { joins: 0, leaves: 0 };
-}
-
-function bump(date, field) {
-  const counts = (state.days[date] ??= empty());
-  counts[field] = (counts[field] ?? 0) + 1;
-  saveState();
-}
-
-function recordJoin(member) {
-  if (!member?.user || member.user.bot) return false;
-  bump(cal.dateKey(new Date()), "joins");
-  return true;
-}
-
-function recordLeave(member) {
-  if (!member?.user || member.user.bot) return false;
-  bump(cal.dateKey(new Date()), "leaves");
-  return true;
-}
-
-function day(date) {
-  const counts = state.days[date] ?? {};
-  return { joins: counts.joins ?? 0, leaves: counts.leaves ?? 0 };
-}
-
-function range(start, end) {
-  const totals = empty();
-  for (const date of cal.daysBetween(start, end)) {
-    const counts = state.days[date];
-    if (!counts) continue;
-    totals.joins += counts.joins ?? 0;
-    totals.leaves += counts.leaves ?? 0;
-  }
-  return totals;
-}
-
-function weekStart(today) {
-  const sunday = cal.weekEndingSunday(today);
-  return cal.weekRange(sunday).start;
-}
-
-function summary(now = new Date()) {
-  const today = cal.dateKey(now);
-  return {
-    today: day(today),
-    week: range(weekStart(today), today),
-    month: range(`${today.slice(0, 7)}-01`, today)
-  };
-}
 
 async function circularAvatar(user) {
   const url = user.displayAvatarURL({
@@ -121,11 +55,7 @@ async function announceJoin(client, member) {
 }
 
 function start(client) {
-  client.on("guildMemberAdd", async (member) => {
-    if (recordJoin(member)) {
-      console.log(`${TAG} ➕ ${userTag(member.user)} entró al servidor`);
-    }
-
+  client.on(Events.GuildMemberAdd, async (member) => {
     if (!member?.user || member.user.bot) return;
 
     try {
@@ -135,11 +65,7 @@ function start(client) {
     }
   });
 
-  client.on("guildMemberRemove", async (member) => {
-    if (recordLeave(member)) {
-      console.log(`${TAG} ➖ ${userTag(member.user)} salió del servidor`);
-    }
-
+  client.on(Events.GuildMemberRemove, async (member) => {
     if (!member?.user || member.user.bot) return;
 
     const name =
@@ -154,7 +80,7 @@ function start(client) {
     }
   });
 
-  console.log(`${TAG} ✅ seguimiento de entradas y salidas activo`);
+  console.log(`${TAG} ✅ avisos de entrada y salida activos`);
 }
 
-module.exports = { recordJoin, recordLeave, day, range, summary, start };
+module.exports = { start };

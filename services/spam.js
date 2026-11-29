@@ -2,7 +2,6 @@ const { EmbedBuilder, Events } = require("@fluxerjs/core");
 const config = require("../config");
 const { highestPosition, isSystemMessage, sendToChannel, userTag } = require("../utils/fluxer");
 const { every } = require("../utils/time");
-const verificaciones = require("./verificaciones");
 
 const TAG = "🚫 [spam]";
 const SPAM_THRESHOLD = 3;
@@ -25,6 +24,10 @@ function spamKey(message) {
 
 function prune(entries, now = Date.now()) {
   return entries.filter((entry) => now - entry.at < SPAM_TIME_WINDOW);
+}
+
+function meetsSpamThreshold(entries) {
+  return new Set(entries.map((entry) => entry.channelId)).size >= SPAM_THRESHOLD;
 }
 
 function cut(text, max = CONTENT_LIMIT) {
@@ -99,7 +102,7 @@ function spamEmbed(message, entries, deleted, jailed) {
     .setColor(0xff4444)
     .setDescription(
       `<@${message.author.id}> envió ${entries.length} mensajes repetidos ` +
-        `en menos de ${SPAM_TIME_WINDOW / 1000} segundos.`
+        `en ${channels.length} canales distintos en menos de ${SPAM_TIME_WINDOW / 1000} segundos.`
     )
     .addFields(
       { name: "Usuario", value: `<@${message.author.id}> (${userTag(message.author)})` },
@@ -138,8 +141,7 @@ async function onMessage(message) {
     !message?.guildId ||
     (config.guildId && message.guildId !== config.guildId) ||
     message.author?.bot ||
-    isSystemMessage(message) ||
-    verificaciones.isVerificationChannel(message.channelId)
+    isSystemMessage(message)
   ) {
     return;
   }
@@ -158,7 +160,7 @@ async function onMessage(message) {
   while (list.length > MAX_ENTRIES_PER_KEY) list.shift();
   recent.set(key, list);
 
-  if (list.length < SPAM_THRESHOLD || list.some((entry) => entry.notified)) return;
+  if (!meetsSpamThreshold(list) || list.some((entry) => entry.notified)) return;
   for (const entry of list) entry.notified = true;
   await punish(message, list);
 }
@@ -182,4 +184,4 @@ function start(client) {
   console.log(`${TAG} ✅ anti-spam activo`);
 }
 
-module.exports = { start, spamKey };
+module.exports = { start, spamKey, meetsSpamThreshold };

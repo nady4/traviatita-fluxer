@@ -1,6 +1,6 @@
 # 🏳️‍⚧️ Traviatita para Fluxer
 
-Bot de Fluxer para la comunidad Traviata, con módulos de autoasignación de roles, registros de actividad, antispam y otras herramientas. Los avisos de stock se publican desde Discord y llegan a Fluxer mediante el bridge, sin sondeos duplicados. [Abrir la invitación de Fluxer](https://fluxer.gg/D8c6SGkH).
+Bot de Fluxer para la comunidad Traviata, con autoasignación de roles, seguimiento de actividad, antispam y puente con Discord. [Abrir la invitación de Fluxer](https://fluxer.gg/D8c6SGkH).
 
 ## 📋 Requisitos
 
@@ -42,32 +42,28 @@ El empaquetador omite `.git`, `node_modules`, archivos `.env` y los JSON de esta
 | `DISCORD_TOKEN` | Para el bridge | Token del bot de Discord. Al configurarlo, `npm start` inicia también el bridge. |
 | `DISCORD_GUILD_ID` | Para el bridge | ID del servidor de Discord que se espeja. |
 | `FLUXER_GUILD_ID` | Para el bridge | ID del servidor de Fluxer que se espeja. |
-| `STATE_DIR` | No | Directorio para los archivos JSON de estado; por defecto se usa `data/`. No cambia la ubicación de `data/autoroles.json`. |
-| `TWEET_USER_ID` | No | Usuario que recibe por DM el enlace de publicación en X. |
-| `TWEET_CHECK_MINUTES` | No | Frecuencia de comprobación de publicaciones pendientes; por defecto `5`. |
-| `PREFIX` | No | Prefijo de los comandos de texto; por defecto `!`. |
-| `VERIFICATION_ENABLED` | No | Activa el flujo de verificación por tickets con el valor `true`; por defecto está desactivado. |
 
-Las variables opcionales están documentadas en `.env.example`. `GUILD_ID` y `FLUXER_GUILD_ID` normalmente tendrán el mismo ID si el bot principal y el bridge usan el mismo servidor de Fluxer.
+`GUILD_ID` y `FLUXER_GUILD_ID` normalmente tendrán el mismo ID si el bot principal y el bridge usan el mismo servidor de Fluxer.
 
 ## 🧩 Funciones y comandos
 
-El proyecto incluye roles por reacción, logs de mensajes/miembros/voz, antispam, recordatorios, seguimiento de miembros y utilidades de comunidad. Fluxer no consulta Otokonoko ni Astrovials ni genera resúmenes locales de stock; esas publicaciones se gestionan en Discord y se replican mediante el bridge.
+El proyecto incluye roles por reacción, asignación automática de rol al ingresar, avisos de entrada/salida, logs de actividad y antispam. No implementa comandos de Discord en Fluxer: el bridge solo replica mensajes, ediciones y borrados; los mensajes replicados no ejecutan comandos.
 
-El prefijo predeterminado es `!`. El comando de verificación es `!verificar`; el sistema de tickets debe activarse con `VERIFICATION_ENABLED=true`. Los identificadores de roles, canales y grupos de autoasignación se configuran en `config/ids.json`.
+No hay comandos de texto disponibles en Fluxer actualmente. La verificación por tickets y los chequeos/resúmenes de stock no forman parte de este bot. Los identificadores de roles, canales y grupos de autoasignación se configuran en `config/ids.json`.
+
+El bridge excluye `verificacion` y los canales `verificacion-*` para evitar replicar tickets y adjuntos privados.
 
 El puente Discord ↔ Fluxer se inicia junto con el bot principal cuando existe `DISCORD_TOKEN`. Requiere también `DISCORD_GUILD_ID` y `FLUXER_GUILD_ID`; ambos componentes comparten la conexión autenticada con `TOKEN`. `npm run bridge` sigue disponible para ejecutar el bridge de forma independiente en desarrollo.
 
 ## 💾 Estado y persistencia
 
-Los módulos guardan estado en archivos JSON. `STATE_DIR` permite ubicar la mayoría de esos archivos en un directorio persistente; `data/autoroles.json` es la excepción. Conservá copias de seguridad y verificá la política de persistencia del hosting antes de depender de los datos locales.
+El proyecto guarda los IDs de los mensajes de autoasignación en `data/autoroles.json`. Ese archivo se incluye en el ZIP; conserva una copia si el hosting usa almacenamiento efímero.
 
 ## 🗂️ Estructura
 
 ```text
 index.js          Inicio del bot Fluxer
-bridge/           Puente opcional Discord ↔ Fluxer
-commands/         Comandos de texto
+bridge/           Puente Discord ↔ Fluxer
 config/           Configuración de roles y canales
 data/             Identificadores de mensajes y estado local
 events/           Eventos de Fluxer

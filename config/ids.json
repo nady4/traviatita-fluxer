@@ -1,0 +1,115 @@
+{
+  "roles": {
+    "traviatense": "traviatense",
+    "bot": "bot",
+    "admin500kg": "500kg",
+    "admin200kg": "200kg",
+    "admin150kg": "150kg",
+    "verificado100kg": "100kg",
+    "preso": "preso",
+    "cuck": "cuck",
+    "otokonoko": "otokonoko",
+    "astrovials": "astrovials"
+  },
+  "channels": {
+    "quilombo": "quilombo",
+    "stock": "stock",
+    "general": "general",
+    "verificacion": "verificacion",
+    "jaula": "jaula",
+    "reglas": "reglas",
+    "roles": "roles",
+    "logs": "logs",
+    "admin": "admin",
+    "staff": "staff"
+  },
+  "roleGroups": [
+    {
+      "id": "paises-1",
+      "title": "Roles de país",
+      "color": 1752220,
+      "roles": [
+        { "name": "Argentina", "id": "Argentina", "emoji": ":flag_ar:" },
+        { "name": "Bolivia", "id": "Bolivia", "emoji": ":flag_bo:" },
+        { "name": "Brasil", "id": "Brasil", "emoji": ":flag_br:" },
+        { "name": "Chile", "id": "Chile", "emoji": ":flag_cl:" },
+        { "name": "Colombia", "id": "Colombia", "emoji": ":flag_co:" },
+        { "name": "Costa Rica", "id": "Costa Rica", "emoji": ":flag_cr:" },
+        { "name": "Cuba", "id": "Cuba", "emoji": ":flag_cu:" },
+        { "name": "Ecuador", "id": "Ecuador", "emoji": ":flag_ec:" },
+        { "name": "El Salvador", "id": "El Salvador", "emoji": ":flag_sv:" },
+        { "name": "Guatemala", "id": "Guatemala", "emoji": ":flag_gt:" },
+        { "name": "Haití", "id": "Haití", "emoji": ":flag_ht:" },
+        { "name": "Honduras", "id": "Honduras", "emoji": ":flag_hn:" }
+      ]
+    },
+    {
+      "id": "paises-2",
+      "title": "Roles de país",
+      "color": 1752220,
+      "roles": [
+        { "name": "México", "id": "México", "emoji": ":flag_mx:" },
+        { "name": "Nicaragua", "id": "Nicaragua", "emoji": ":flag_ni:" },
+        { "name": "Panamá", "id": "Panamá", "emoji": ":flag_pa:" },
+        { "name": "Paraguay", "id": "Paraguay", "emoji": ":flag_py:" },
+        { "name": "Perú", "id": "Perú", "emoji": ":flag_pe:" },
+        { "name": "Puerto Rico", "id": "Puerto Rico", "emoji": ":flag_pr:" },
+        { "name": "República Dominicana", "id": "República Dominicana", "emoji": ":flag_do:" },
+        { "name": "Uruguay", "id": "Uruguay", "emoji": ":flag_uy:" },
+        { "name": "Venezuela", "id": "Venezuela", "emoji": ":flag_ve:" },
+        { "name": "España", "id": "España", "emoji": ":flag_es:" },
+        { "name": "USA", "id": "USA", "emoji": ":flag_us:" },
+        { "name": "Israel", "id": "Israel", "emoji": ":flag_il:" }
+      ]
+    },
+    {
+      "id": "riesgo",
+      "title": "Elegí que tan chistose sos jijoooooo",
+      "color": 15105570,
+      "single": true,
+      "roles": [
+        { "name": "alto riesgo", "id": "alto riesgo", "emoji": ":biohazard:" },
+        { "name": "riesgo medio", "id": "riesgo medio", "emoji": ":radioactive:" },
+        { "name": "bajo riesgo", "id": "bajo riesgo", "emoji": ":mobile_phone_off:" }
+      ]
+    },
+    {
+      "id": "notificaciones",
+      "title": "Roles de notificación",
+      "color": 5793266,
+      "roles": [
+        { "name": "VC", "id": "VC", "emoji": ":microphone2:" },
+        { "name": "Juegos", "id": "Juegos", "emoji": ":video_game:" },
+        { "name": "Juntadas", "id": "Juntadas", "emoji": ":leaves:" },
+        { "name": "Revivir chat", "id": "Revivir chat", "emoji": ":speaking_head:" },
+        { "name": "Bumper", "id": "Bumper", "emoji": ":bell:" },
+        { "name": "Alianzas", "id": "Alianzas", "emoji": ":handshake:" }
+      ]
+    },
+    {
+      "id": "identidad",
+      "title": "Roles de identidad",
+      "color": 15170734,
+      "roles": [
+        { "name": "hombre", "id": "hombre", "emoji": ":light_blue_heart:" },
+        { "name": "mujer", "id": "mujer", "emoji": ":pink_heart:" },
+        { "name": "trans", "id": "trans", "emoji": ":purple_heart:" },
+        { "name": "cis", "id": "cis", "emoji": ":green_heart:" },
+        { "name": "no binarie", "id": "no binarie", "emoji": ":yellow_heart:" },
+        { "name": "repper/pre-hrt", "id": "repper/pre-hrt", "emoji": ":heart:" }
+      ]
+    },
+    {
+      "id": "pronombres",
+      "title": "Pronombres",
+      "color": 10181046,
+      "roles": [
+        { "name": "él", "id": "él", "emoji": ":light_blue_heart:" },
+        { "name": "ella", "id": "ella", "emoji": ":pink_heart:" },
+        { "name": "elle", "id": "elle", "emoji": ":purple_heart:" },
+        { "name": "preguntar", "id": "preguntar", "emoji": ":yellow_heart:" },
+        { "name": "no me hablen", "id": "no me hablen", "emoji": ":black_heart:" }
+      ]
+    }
+  ]
+}

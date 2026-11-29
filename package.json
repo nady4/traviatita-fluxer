@@ -1,0 +1,37 @@
+{
+  "name": "traviatita-fluxer",
+  "version": "1.0.0",
+  "description": "Bot de Fluxer con recordatorios de hormonas, contador de HRT, seguimiento de stock de estradiol y herramientas de comunidad",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "node --test",
+    "setup": "node scripts/setup.js",
+    "bridge": "node bridge/index.js",
+    "bridge:setup": "node bridge/setup.js"
+  },
+  "keywords": [
+    "fluxer",
+    "fluxerjs",
+    "bot",
+    "hrt",
+    "estradiol",
+    "stock"
+  ],
+  "author": "nady4 <dev@nady4.com>",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nady4/traviatita.git"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@fluxerjs/core": "^3.3.0",
+    "@napi-rs/canvas": "^1.1.1",
+    "discord.js": "^14.27.0",
+    "dotenv": "^18.0.9"
+  }
+}

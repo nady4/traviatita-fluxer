@@ -75,7 +75,11 @@ class Mirror {
     if (!message?.guildId || message.guildId !== this.discordGuild.id) {
       return false;
     }
-    if (message.author?.bot || message.webhookId || message.system) {
+    if (
+      message.author?.id === this.discordClient.user?.id ||
+      message.webhookId ||
+      message.system
+    ) {
       return false;
     }
     return DISCORD_ALLOWED_TYPES.has(message.type);
@@ -85,7 +89,11 @@ class Mirror {
     if (!message?.guildId || message.guildId !== this.fluxerGuild.id) {
       return false;
     }
-    if (message.author?.bot || message.webhookId || message.author?.system) {
+    if (
+      message.author?.id === this.fluxerClient.user?.id ||
+      message.webhookId ||
+      message.author?.system
+    ) {
       return false;
     }
     if (isSystemMessage(message)) return false;

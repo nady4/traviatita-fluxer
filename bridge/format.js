@@ -18,16 +18,26 @@ function discordDisplayName(message, guild, userId) {
     message.client?.users?.cache?.get?.(userId);
   const name =
     member?.displayName || user?.globalName || user?.username || "usuario";
-  const username = user?.username;
-
-  return username ? `${name} (${username})` : name;
+  return name;
 }
 
-function fluxerDisplayName(message, guild, userId) {
-  const member =
+async function fluxerDisplayName(message, guild, userId) {
+  let member =
     guild?.members?.get?.(userId) ??
     (message.author?.id === userId ? message.member : null) ??
     message.mentions?.find?.((user) => user.id === userId);
+
+  if (
+    (!member?.displayName && !member?.globalName && !member?.user?.globalName) &&
+    typeof guild?.members?.fetch === "function"
+  ) {
+    try {
+      member = await guild.members.fetch(userId);
+    } catch {
+      // The mention may refer to a user who is no longer in this server.
+    }
+  }
+
   if (member) {
     return (
       member.displayName ||
@@ -64,17 +74,14 @@ async function resolveDiscordContent(message, guild) {
 
 async function resolveFluxerContent(message, guild) {
   let content = message.content ?? "";
-  const userIds = new Set();
-
-  content = content.replace(/<@!?(\d+)>/g, (_, id) => {
-    userIds.add(id);
-    return `@${id}`;
-  });
+  const userIds = new Set(
+    [...content.matchAll(/<@!?(\d+)>/g)].map(([, id]) => id)
+  );
 
   if (userIds.size) {
     const names = new Map();
     for (const id of userIds) {
-      names.set(id, fluxerDisplayName(message, guild, id));
+      names.set(id, await fluxerDisplayName(message, guild, id));
     }
     content = content.replace(
       /<@!?(\d+)>/g,

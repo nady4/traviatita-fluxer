@@ -9,6 +9,8 @@ const {
 } = require("../utils/fluxer");
 
 const TAG = "🎭 [autoroles]";
+const MESSAGE_LAYOUT_VERSION_KEY = "_roleMessageLayoutVersion";
+const MESSAGE_LAYOUT_VERSION = 1;
 
 const UNICODE_EMOJI = {
   microphone2: "🎙️",
@@ -124,6 +126,14 @@ function storedMessageId(group) {
 function rememberMessageId(group, messageId) {
   savedIds[group.id] = messageId;
   saveIds();
+}
+
+function shouldRebuildRoleMessages(ids) {
+  return ids[MESSAGE_LAYOUT_VERSION_KEY] !== MESSAGE_LAYOUT_VERSION;
+}
+
+function markRoleMessagesCurrent(ids) {
+  ids[MESSAGE_LAYOUT_VERSION_KEY] = MESSAGE_LAYOUT_VERSION;
 }
 
 function forgetMessageId(group) {
@@ -252,7 +262,31 @@ function isNotFound(err) {
   );
 }
 
-async function ensureMessage(client, channel, group, guild) {
+async function rebuildMessageIfRequested(message, requested, forgetMessage) {
+  if (!message || !requested) return message;
+
+  await message.delete();
+  forgetMessage();
+  return null;
+}
+
+async function addRoleReactions(message, group) {
+  let allAdded = true;
+
+  for (const role of group.roles) {
+    await message.react(role.emoji).catch((err) => {
+      allAdded = false;
+      console.error(
+        `${TAG} ⚠️ no pude reaccionar con ${role.emoji} en "${group.title}":`,
+        err.message
+      );
+    });
+  }
+
+  return allAdded;
+}
+
+async function ensureMessage(client, channel, group, guild, forceRecreate = false) {
   const storedId = storedMessageId(group);
   let message = null;
 
@@ -267,6 +301,12 @@ async function ensureMessage(client, channel, group, guild) {
     }
   }
 
+  message = await rebuildMessageIfRequested(
+    message,
+    forceRecreate,
+    () => forgetMessageId(group)
+  );
+
   if (!message) {
     message = await channel.send(messagePayload(group, guild));
     rememberMessageId(group, message.id);
@@ -280,20 +320,12 @@ async function ensureMessage(client, channel, group, guild) {
     });
   }
 
-  for (const role of group.roles) {
-    await message.react(role.emoji).catch((err) => {
-      console.error(
-        `${TAG} ⚠️ no pude reaccionar con ${role.emoji} en "${group.title}":`,
-        err.message
-      );
-    });
-  }
-
-  return message;
+  return addRoleReactions(message, group);
 }
 
 const ensureAll = singleFlight(async (client) => {
   const channel = await getTextChannel(client, config.channels.roles);
+  const rebuildRoleMessages = shouldRebuildRoleMessages(savedIds);
   const guild = await channelGuild(client, channel);
 
   if (!guild) {
@@ -331,15 +363,31 @@ const ensureAll = singleFlight(async (client) => {
     console.log(`${TAG} 🔗 ${adopted} mensaje(s) existente(s) reutilizados`);
   }
 
+  let allMessagesReady = true;
+
   for (const group of GROUPS) {
     try {
-      await ensureMessage(client, channel, group, guild);
+      const reactionsReady = await ensureMessage(
+        client,
+        channel,
+        group,
+        guild,
+        rebuildRoleMessages
+      );
+      if (!reactionsReady) allMessagesReady = false;
     } catch (err) {
+      allMessagesReady = false;
       console.error(
         `${TAG} ⚠️ no pude preparar "${group.title}":`,
         err.message
       );
     }
+  }
+
+  if (rebuildRoleMessages && allMessagesReady) {
+    markRoleMessagesCurrent(savedIds);
+    saveIds();
+    console.log(`${TAG} 🔁 mensajes recreados con el orden de reacciones configurado`);
   }
 
   console.log(
@@ -584,6 +632,10 @@ module.exports = {
   start,
   ensureAll,
   ensureConfiguredRoles,
+  addRoleReactions,
+  markRoleMessagesCurrent,
+  rebuildMessageIfRequested,
+  shouldRebuildRoleMessages,
   get GROUPS() {
     return GROUPS;
   }

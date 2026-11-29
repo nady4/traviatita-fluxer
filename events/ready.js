@@ -1,8 +1,5 @@
 const { Events } = require("@fluxerjs/core");
 const config = require("../config");
-const otokonoko = require("../services/otokonoko");
-const astrovials = require("../services/astrovials");
-const resumenes = require("../services/resumenes");
 const hormonas = require("../services/hormonas");
 const miembros = require("../services/miembros");
 const travestir = require("../services/travestir");
@@ -24,9 +21,6 @@ module.exports = {
 
     await config.resolveGuildConfig(client);
 
-    otokonoko.start(client);
-    astrovials.start(client);
-    resumenes.start(client);
     hormonas.start(client);
     miembros.start(client);
     travestir.start(client);

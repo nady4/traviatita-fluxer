@@ -3,3 +3,4 @@ node_modules/
 data/*
 !data/autoroles.json
 *.json.tmp
+/traviatita-fluxer.zip

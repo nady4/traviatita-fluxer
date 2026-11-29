@@ -1,5 +1,5 @@
 const config = require("../config");
-const { hasRole } = require("../utils/permissions");
+const { hasAdminRole } = require("../utils/permissions");
 const { userTag, fetchAllMembers } = require("../utils/fluxer");
 
 const TAG = "🏳️‍⚧️ [travestir]";
@@ -21,7 +21,7 @@ function excluded(member) {
 }
 
 function canUse(value) {
-  return hasRole(value, role200kg());
+  return hasAdminRole(value);
 }
 
 async function assignAll(guild) {

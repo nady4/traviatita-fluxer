@@ -1,7 +1,7 @@
 const { Events } = require("@fluxerjs/core");
 const config = require("../config");
 const verificaciones = require("./verificaciones");
-const { hasRole } = require("../utils/permissions");
+const { hasAdminRole } = require("../utils/permissions");
 const { sendToChannel, userTag } = require("../utils/fluxer");
 
 const TAG = "✅ [verificar]";
@@ -21,7 +21,7 @@ function channelGeneral() {
 const pending = new Set();
 
 function canUse(value) {
-  return hasRole(value, role200kg());
+  return hasAdminRole(value);
 }
 
 function announcement(member) {

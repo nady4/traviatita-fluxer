@@ -19,12 +19,12 @@ function userIdOf(value) {
   return value.user?.id ?? value.author?.id ?? value.id ?? null;
 }
 
+function adminRoleIds() {
+  return [config.roles.admin500kg, config.roles.admin200kg].filter(Boolean);
+}
+
 function staffRoleIds() {
-  return [
-    config.roles.admin500kg,
-    config.roles.admin200kg,
-    config.roles.admin150kg
-  ].filter(Boolean);
+  return [...adminRoleIds(), config.roles.admin150kg].filter(Boolean);
 }
 
 function hasRole(value, roleId) {
@@ -39,6 +39,10 @@ function hasRole(value, roleId) {
 
 function hasAnyRole(value, roleIds) {
   return roleIds.filter(Boolean).some((id) => hasRole(value, id));
+}
+
+function hasAdminRole(value) {
+  return hasAnyRole(value, adminRoleIds());
 }
 
 function isStaff(value) {
@@ -70,6 +74,8 @@ function canPunish(actor, targetMember) {
 module.exports = {
   hasRole,
   hasAnyRole,
+  adminRoleIds,
+  hasAdminRole,
   isStaff,
   canPunish,
   staffRoleIds

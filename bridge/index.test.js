@@ -1,7 +1,12 @@
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const test = require("node:test");
+process.env.DISCORD_TOKEN ||= "test-discord-token";
+process.env.DISCORD_GUILD_ID ||= "test-discord-guild";
+process.env.FLUXER_GUILD_ID ||= "test-fluxer-guild";
+process.env.TOKEN ||= "test-fluxer-token";
 const { ChannelType, Events } = require("discord.js");
+const { ChannelType: FluxerChannelType } = require("@fluxerjs/core");
 const { waitForDiscordReady } = require("./index");
 const config = require("./config");
 const { buildMapping } = require("./mapping");
@@ -15,30 +20,113 @@ test("bridge readiness resolves on discord.js clientReady", async () => {
   await ready;
 });
 
-test("channels without Fluxer counterparts are excluded from mapping", async () => {
-  const excludedNames = [
+test("requested Discord channels are created in Fluxer and mapped", async () => {
+  const requestedNames = [
     "💀．shit．armanda．says",
     "🕹️．juegos",
-    "🔔．alertas﹒diy"
+    "🔔．alertas﹒diy",
+    "travinga"
   ];
-  const channels = new Map(
-    excludedNames.map((name, index) => [
+  const discordCategory = {
+    id: "discord-category",
+    name: "community",
+    type: ChannelType.GuildCategory
+  };
+  const fluxerCategory = {
+    id: config.createCategoryId,
+    name: config.createCategoryName,
+    type: FluxerChannelType.GuildCategory
+  };
+  const discordChannels = new Map([
+    [discordCategory.id, discordCategory],
+    ...requestedNames.map((name, index) => [
       String(index),
       {
         id: String(index),
         name,
         type: ChannelType.GuildText,
-        parentId: null
+        parentId: discordCategory.id
       }
     ])
-  );
+  ]);
+  const createdChannels = [];
   const mapping = await buildMapping({
-    discordGuild: { channels: { fetch: async () => channels } },
-    fluxerGuild: { fetchChannels: async () => [] },
+    discordGuild: { channels: { fetch: async () => discordChannels } },
+    fluxerGuild: {
+      fetchChannels: async () => [fluxerCategory],
+      createChannel: async (options) => {
+        const channel = {
+          id: `fluxer-${createdChannels.length}`,
+          ...options
+        };
+        createdChannels.push(channel);
+        return channel;
+      }
+    },
     config,
     createMissing: true
   });
 
-  assert.deepEqual(mapping.missing, []);
-  assert.deepEqual(mapping.matched, []);
+  assert.deepEqual(
+    createdChannels.map((channel) => channel.name),
+    requestedNames
+  );
+  assert.equal(mapping.matched.length, requestedNames.length);
+  assert.equal(mapping.missing.length, 0);
+  assert.equal(mapping.discordToFluxer.size, requestedNames.length);
+});
+
+test("Discord and Fluxer voice channel chats are mapped bidirectionally", async () => {
+  const discordCategory = {
+    id: "discord-category",
+    name: "voice rooms",
+    type: ChannelType.GuildCategory
+  };
+  const fluxerCategory = {
+    id: "fluxer-category",
+    name: "voice rooms",
+    type: FluxerChannelType.GuildCategory
+  };
+  const discordChannels = new Map([
+    [discordCategory.id, discordCategory],
+    ["discord-voice", {
+      id: "discord-voice",
+      name: "hangout",
+      type: ChannelType.GuildVoice,
+      parentId: discordCategory.id
+    }],
+    ["discord-stage", {
+      id: "discord-stage",
+      name: "stage",
+      type: ChannelType.GuildStageVoice,
+      parentId: discordCategory.id
+    }]
+  ]);
+  const fluxerChannels = [
+    fluxerCategory,
+    {
+      id: "fluxer-voice",
+      name: "hangout",
+      type: FluxerChannelType.GuildVoice,
+      parentId: fluxerCategory.id
+    },
+    {
+      id: "fluxer-stage",
+      name: "stage",
+      type: FluxerChannelType.GuildVoice,
+      parentId: fluxerCategory.id
+    }
+  ];
+  const mapping = await buildMapping({
+    discordGuild: { channels: { fetch: async () => discordChannels } },
+    fluxerGuild: { fetchChannels: async () => fluxerChannels },
+    config: { ...config, exclude: [], createChannels: [] }
+  });
+
+  assert.equal(mapping.discordToFluxer.get("discord-voice"), "fluxer-voice");
+  assert.equal(mapping.discordToFluxer.get("discord-stage"), "fluxer-stage");
+  assert.equal(mapping.fluxerToDiscord.get("fluxer-voice"), "discord-voice");
+  assert.equal(mapping.fluxerToDiscord.get("fluxer-stage"), "discord-stage");
+  assert.equal(mapping.matched.length, 2);
+  assert.equal(mapping.missing.length, 0);
 });

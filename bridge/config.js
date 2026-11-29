@@ -37,6 +37,14 @@ function list(name) {
     .filter(Boolean);
 }
 
+const DEFAULT_CREATE_CHANNELS = [
+  "🫂．desahogo",
+  "💀．shit．armanda．says",
+  "🕹️．juegos",
+  "🔔．alertas﹒diy",
+  "travinga"
+];
+
 const dataDir = path.join(__dirname, "..", "data");
 
 const config = {
@@ -49,24 +57,15 @@ const config = {
   queueMsFluxer: positiveInt("BRIDGE_QUEUE_MS_FLUXER", 750),
   maxAttachmentMb: positiveInt("BRIDGE_MAX_ATTACHMENT_MB", 24),
   debug: bool("BRIDGE_DEBUG", false),
-  createChannels:
-    process.env.BRIDGE_CREATE_CHANNELS === undefined
-      ? ["🫂．desahogo"]
-      : list("BRIDGE_CREATE_CHANNELS"),
-  createCategoryId: optional(
-    "BRIDGE_CREATE_CATEGORY_ID",
-    "1575681408221847645"
-  ),
+  createChannels: [
+    ...new Set([...DEFAULT_CREATE_CHANNELS, ...list("BRIDGE_CREATE_CHANNELS")])
+  ],
+  createCategoryId: optional("BRIDGE_CREATE_CATEGORY_ID", "1575681408221847645"),
   createCategoryName: optional(
     "BRIDGE_CREATE_CATEGORY_NAME",
     "traviata 🍓"
   ),
-  exclude: [
-    "💀．shit．armanda．says",
-    "🕹️．juegos",
-    "🔔．alertas﹒diy",
-    ...list("BRIDGE_EXCLUDE")
-  ],
+  exclude: list("BRIDGE_EXCLUDE"),
   dataDir,
   webhooksFile: path.join(dataDir, "bridge-webhooks.json"),
   messagesFile: path.join(dataDir, "bridge-messages.json"),

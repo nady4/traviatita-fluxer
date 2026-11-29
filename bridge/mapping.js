@@ -2,13 +2,16 @@ const { ChannelType: DiscordChannelType } = require("discord.js");
 const { ChannelType: FluxerChannelType } = require("@fluxerjs/core");
 const { normalizeName } = require("./util");
 
-const DISCORD_TEXT_TYPES = new Set([
+const DISCORD_CHAT_TYPES = new Set([
   DiscordChannelType.GuildText,
-  DiscordChannelType.GuildAnnouncement
+  DiscordChannelType.GuildAnnouncement,
+  DiscordChannelType.GuildVoice,
+  DiscordChannelType.GuildStageVoice
 ]);
-const FLUXER_TEXT_TYPES = new Set([
+const FLUXER_CHAT_TYPES = new Set([
   FluxerChannelType.GuildText,
-  FluxerChannelType.GuildAnnouncement
+  FluxerChannelType.GuildAnnouncement,
+  FluxerChannelType.GuildVoice
 ]);
 
 function channelKey(parentName, channelName) {
@@ -50,23 +53,17 @@ async function buildMapping({
       .map((channel) => [channel.id, channel])
   );
 
-  const discordText = discordChannels.filter(
+  const discordChatChannels = discordChannels.filter(
     (channel) =>
-      DISCORD_TEXT_TYPES.has(channel.type) &&
+      DISCORD_CHAT_TYPES.has(channel.type) &&
       !isExcluded(channel, config.exclude)
   );
-  const fluxerText = fluxerChannels.filter(
+  const fluxerChatChannels = fluxerChannels.filter(
     (channel) =>
-      FLUXER_TEXT_TYPES.has(channel.type) &&
+      FLUXER_CHAT_TYPES.has(channel.type) &&
       !isExcluded(channel, config.exclude)
   );
-
-  const fluxerByKey = new Map(
-    fluxerText.map((channel) => [
-      channelKey(categoryName(channel, fluxerCategories), channel.name),
-      channel
-    ])
-  );
+  const unmatchedFluxerChannels = [...fluxerChatChannels];
 
   const discordToFluxer = new Map();
   const fluxerToDiscord = new Map();
@@ -74,18 +71,51 @@ async function buildMapping({
   const missing = [];
   const created = [];
 
-  for (const discordChannel of discordText) {
+  for (const discordChannel of discordChatChannels) {
     const key = channelKey(
       categoryName(discordChannel, discordCategories),
       discordChannel.name
     );
-    let fluxerChannel = fluxerByKey.get(key);
+    const channelName = normalizeName(discordChannel.name);
+    const sameKey = unmatchedFluxerChannels.filter(
+      (channel) =>
+        channelKey(categoryName(channel, fluxerCategories), channel.name) ===
+        key
+    );
+    const sameName = unmatchedFluxerChannels.filter(
+      (channel) => normalizeName(channel.name) === channelName
+    );
+    const fallbackCategoryName = normalizeName(config.createCategoryName);
+    const configuredFallback = sameName.filter(
+      (channel) =>
+        String(channel.parentId) === String(config.createCategoryId) ||
+        normalizeName(categoryName(channel, fluxerCategories)) ===
+          fallbackCategoryName
+    );
+    const candidates = sameKey.length
+      ? sameKey
+      : configuredFallback.length
+        ? configuredFallback
+        : sameName.length === 1
+          ? sameName
+          : [];
+    const isDiscordVoice =
+      discordChannel.type === DiscordChannelType.GuildVoice ||
+      discordChannel.type === DiscordChannelType.GuildStageVoice;
+    let fluxerChannel =
+      candidates.find(
+        (channel) =>
+          (channel.type === FluxerChannelType.GuildVoice) === isDiscordVoice
+      ) ?? candidates[0];
 
     if (fluxerChannel) {
+      unmatchedFluxerChannels.splice(
+        unmatchedFluxerChannels.indexOf(fluxerChannel),
+        1
+      );
       discordToFluxer.set(discordChannel.id, fluxerChannel.id);
       fluxerToDiscord.set(fluxerChannel.id, discordChannel.id);
       matched.push({ discordChannel, fluxerChannel });
-      fluxerByKey.delete(key);
       continue;
     }
 
@@ -96,14 +126,21 @@ async function buildMapping({
       );
 
     if (shouldCreate) {
-      const parentKey = normalizeName(
-        categoryName(discordChannel, discordCategories)
-      );
-      const fluxerParent = [...fluxerCategories.values()].find(
+      const sourceParentName = categoryName(discordChannel, discordCategories);
+      const parentKey = normalizeName(sourceParentName);
+      const matchingParent = [...fluxerCategories.values()].find(
         (channel) => normalizeName(channel.name) === parentKey
       );
+      const fallbackParent =
+        fluxerCategories.get(String(config.createCategoryId)) ??
+        [...fluxerCategories.values()].find(
+          (channel) =>
+            normalizeName(channel.name) ===
+            normalizeName(config.createCategoryName)
+        );
+      const fluxerParent = matchingParent ?? (parentKey ? fallbackParent : null);
 
-      if (!fluxerParent) {
+      if (parentKey && !fluxerParent) {
         missing.push({
           discordChannel,
           reason: "categoría equivalente no encontrada en Fluxer"
@@ -115,11 +152,10 @@ async function buildMapping({
         fluxerChannel = await fluxerGuild.createChannel({
           name: discordChannel.name,
           type: FluxerChannelType.GuildText,
-          parentId: fluxerParent.id,
+          parentId: fluxerParent?.id ?? null,
           nsfw: !!discordChannel.nsfw,
           topic: discordChannel.topic ?? null
         });
-        fluxerText.push(fluxerChannel);
         discordToFluxer.set(discordChannel.id, fluxerChannel.id);
         fluxerToDiscord.set(fluxerChannel.id, discordChannel.id);
         matched.push({ discordChannel, fluxerChannel });
@@ -146,7 +182,7 @@ async function buildMapping({
     matched,
     missing,
     created,
-    fluxerOnly: [...fluxerByKey.values()]
+    fluxerOnly: unmatchedFluxerChannels
   };
 }
 

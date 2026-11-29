@@ -13,7 +13,6 @@ function startRenderKeepAlive({
   const port = Number(env.PORT);
   if (
     env.RENDER !== "true" ||
-    !baseUrl ||
     !Number.isInteger(port) ||
     port < 0 ||
     port > 65535
@@ -22,18 +21,19 @@ function startRenderKeepAlive({
   }
 
   let pingUrl;
-  try {
-    const url = new URL(baseUrl);
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      throw new Error("la URL debe usar HTTP o HTTPS");
+  if (baseUrl) {
+    try {
+      const url = new URL(baseUrl);
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        throw new Error("la URL debe usar HTTP o HTTPS");
+      }
+      url.pathname = "/health";
+      url.search = "";
+      url.hash = "";
+      pingUrl = url.toString();
+    } catch (err) {
+      logger.error(`⚠️ [render] URL de keep-alive inválida: ${err.message}`);
     }
-    url.pathname = "/health";
-    url.search = "";
-    url.hash = "";
-    pingUrl = url.toString();
-  } catch (err) {
-    logger.error(`⚠️ [render] URL de keep-alive inválida: ${err.message}`);
-    return null;
   }
 
   const server = createServer((request, response) => {
@@ -71,13 +71,13 @@ function startRenderKeepAlive({
     }
   };
 
-  const timer = setInterval(ping, intervalMs);
-  timer.unref?.();
+  const timer = pingUrl ? setInterval(ping, intervalMs) : null;
+  timer?.unref?.();
 
   return {
     server,
     close: () => {
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
       if (!server.listening) return Promise.resolve();
       return new Promise((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));

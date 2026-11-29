@@ -15,6 +15,24 @@ test("Render keep-alive is disabled outside a configured Render web service", ()
   );
 });
 
+test("Render health endpoint starts without a public URL for self-pinging", async () => {
+  const keepAlive = startRenderKeepAlive({
+    env: { RENDER: "true", PORT: "0" },
+    logger
+  });
+
+  try {
+    await once(keepAlive.server, "listening");
+    const { port } = keepAlive.server.address();
+    const response = await fetch(`http://127.0.0.1:${port}/health`);
+
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "ok");
+  } finally {
+    await keepAlive.close();
+  }
+});
+
 test("Render keep-alive serves health checks and pings its public health URL", async () => {
   let resolvePing;
   const pinged = new Promise((resolve) => {

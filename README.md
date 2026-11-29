@@ -56,7 +56,7 @@ El proyecto incluye roles por reacción, asignación automática de rol al ingre
 
 No hay comandos de texto disponibles en Fluxer actualmente. La verificación por tickets y los chequeos/resúmenes de stock no forman parte de este bot. Los identificadores de roles, canales y grupos de autoasignación se configuran en `config/ids.json`.
 
-El bridge excluye `verificacion` y los canales `verificacion-*` para evitar replicar tickets y adjuntos privados.
+El bridge excluye `roles`, `verificacion` y los canales `verificacion-*` por defecto. El canal de roles mantiene sus mensajes de autoasignación de forma independiente en cada plataforma, por lo que no se replica entre Discord y Fluxer.
 
 El puente Discord ↔ Fluxer se inicia junto con el bot principal cuando existe `DISCORD_TOKEN`. Requiere también `DISCORD_GUILD_ID` y `FLUXER_GUILD_ID`; ambos componentes comparten la conexión autenticada con `TOKEN`. `npm run bridge` sigue disponible para ejecutar el bridge de forma independiente en desarrollo.
 

@@ -39,7 +39,7 @@ test("Discord member cache is bounded while member intent stays enabled", () => 
   assert.equal(client.options.intents.has(GatewayIntentBits.GuildMembers), true);
 });
 
-test("verification channels and generated tickets are excluded from the bridge", async () => {
+test("verification, generated tickets, and role channels are excluded from the bridge", async () => {
   assert.equal(
     isExcluded(
       { id: "verify", name: "verificacion" },
@@ -58,6 +58,22 @@ test("verification channels and generated tickets are excluded from the bridge",
   );
   assert.equal(
     isExcluded(
+      { id: "discord-roles", name: "roles" },
+      config.exclude,
+      config.excludePrefixes
+    ),
+    true
+  );
+  assert.equal(
+    isExcluded(
+      { id: "1527109102310916219", name: "roles-renamed" },
+      config.exclude,
+      config.excludePrefixes
+    ),
+    true
+  );
+  assert.equal(
+    isExcluded(
       { id: "general", name: "general" },
       config.exclude,
       config.excludePrefixes
@@ -68,11 +84,13 @@ test("verification channels and generated tickets are excluded from the bridge",
   const discordChannels = new Map([
     ["d-verify", { id: "d-verify", name: "verificacion", type: ChannelType.GuildText }],
     ["d-ticket", { id: "d-ticket", name: "verificacion-lucia", type: ChannelType.GuildText }],
+    ["d-roles", { id: "d-roles", name: "roles", type: ChannelType.GuildText }],
     ["d-general", { id: "d-general", name: "general", type: ChannelType.GuildText }]
   ]);
   const fluxerChannels = [
     { id: "f-verify", name: "verificacion", type: FluxerChannelType.GuildText },
     { id: "f-ticket", name: "verificacion-lucia", type: FluxerChannelType.GuildText },
+    { id: "f-roles", name: "roles", type: FluxerChannelType.GuildText },
     { id: "f-general", name: "general", type: FluxerChannelType.GuildText }
   ];
   const mapping = await buildMapping({

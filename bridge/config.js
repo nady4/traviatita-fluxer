@@ -44,7 +44,7 @@ const DEFAULT_CREATE_CHANNELS = [
   "🔔．alertas﹒diy",
   "travinga"
 ];
-const DEFAULT_EXCLUDE_CHANNELS = ["verificacion"];
+const DEFAULT_EXCLUDE_CHANNELS = ["verificacion", "roles", "1527109102310916219"];
 const DEFAULT_EXCLUDE_CHANNEL_PREFIXES = ["verificacion"];
 
 const dataDir = path.join(__dirname, "..", "data");

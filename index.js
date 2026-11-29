@@ -5,6 +5,7 @@ const { loadEvents } = require("./handlers/loadEvents");
 
 async function main() {
   const client = await Client.fromDiscovery("https://fluxer.app");
+  let bridge;
 
   client.on(Events.Error, (err) => {
     console.error("⚠️ [gateway] error:", err.message);
@@ -41,8 +42,32 @@ async function main() {
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => {
       console.log(`\n${signal} recibido, cerrando...`);
-      client.destroy().finally(() => process.exit(0));
+      Promise.allSettled([
+        bridge?.destroy(),
+        Promise.resolve(client.destroy())
+      ]).finally(() => process.exit(0));
     });
+  }
+
+  try {
+    if (process.env.DISCORD_TOKEN) {
+      const { startBridge } = require("./bridge");
+      bridge = await startBridge({
+        fluxerClient: client,
+        fluxerToken: config.token
+      });
+    } else {
+      console.warn(
+        "⚠️ [bridge] no iniciado: define DISCORD_TOKEN para activar el bridge."
+      );
+    }
+  } catch (err) {
+    console.error("⚠️ no pude iniciar:", err.stack ?? err.message);
+    await Promise.allSettled([
+      bridge?.destroy(),
+      Promise.resolve(client.destroy())
+    ]);
+    process.exit(1);
   }
 }
 

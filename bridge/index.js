@@ -47,64 +47,30 @@ function waitForReady(client, readyEvent, timeoutMs = 15000) {
   });
 }
 
-async function main() {
+async function startBridge({ fluxerClient, fluxerToken }) {
+  if (config.fluxerToken !== fluxerToken) {
+    throw new Error(
+      "El bridge y el bot principal deben usar el mismo token de Fluxer (TOKEN)."
+    );
+  }
+
   const discordClient = createDiscordClient();
-  const fluxerClient = await FluxerClient.fromDiscovery("https://fluxer.app");
 
   discordClient.on(DiscordEvents.Error, (err) => {
     console.error("⚠️ [discord] error:", err.message);
   });
 
-  fluxerClient.on(FluxerEvents.Error, (err) => {
-    console.error("⚠️ [fluxer] error:", err.message);
-  });
-
-  process.on("unhandledRejection", (reason) => {
-    console.error(
-      "⚠️ [proceso] rechazo de promesa no manejado:",
-      reason instanceof Error ? reason.message : reason
-    );
-  });
-
-  process.on("uncaughtException", (err) => {
-    console.error(
-      "⚠️ [proceso] excepción no capturada:",
-      err.stack ?? err.message
-    );
-  });
-
-  let shuttingDown = false;
-  const shutdown = async (signal) => {
-    if (shuttingDown) return;
-    shuttingDown = true;
-    console.log(`\n${signal} recibido, cerrando…`);
-    await Promise.allSettled([
-      Promise.resolve(discordClient.destroy()),
-      fluxerClient.destroy()
-    ]);
-    process.exit(0);
-  };
-
-  for (const signal of ["SIGINT", "SIGTERM"]) {
-    process.on(signal, () => {
-      shutdown(signal);
-    });
-  }
-
   try {
-    await discordClient.login(config.discordToken);
-    await fluxerClient.login(config.fluxerToken);
+    const discordReady = waitForReady(discordClient, DiscordEvents.Ready);
     await Promise.all([
-      waitForReady(discordClient, DiscordEvents.Ready),
-      waitForReady(fluxerClient, FluxerEvents.Ready)
+      waitForReady(fluxerClient, FluxerEvents.Ready),
+      discordClient.login(config.discordToken),
+      discordReady
     ]);
   } catch (err) {
     console.error("⚠️ no pude conectar:", err.message);
-    await Promise.allSettled([
-      Promise.resolve(discordClient.destroy()),
-      fluxerClient.destroy()
-    ]);
-    process.exit(1);
+    await Promise.resolve(discordClient.destroy());
+    throw err;
   }
 
   const discordGuild = await discordClient.guilds.fetch(
@@ -184,9 +150,68 @@ async function main() {
 
   mirror.start();
   console.log("✅ Bridge activo. Esperando mensajes nuevos…");
+
+  return {
+    destroy: () => Promise.resolve(discordClient.destroy())
+  };
 }
 
-main().catch((err) => {
-  console.error("⚠️ no pude iniciar el bridge:", err.stack ?? err.message);
-  process.exit(1);
-});
+async function main() {
+  const fluxerClient = await FluxerClient.fromDiscovery("https://fluxer.app");
+  let bridge;
+
+  fluxerClient.on(FluxerEvents.Error, (err) => {
+    console.error("⚠️ [fluxer] error:", err.message);
+  });
+
+  process.on("unhandledRejection", (reason) => {
+    console.error(
+      "⚠️ [proceso] rechazo de promesa no manejado:",
+      reason instanceof Error ? reason.message : reason
+    );
+  });
+
+  process.on("uncaughtException", (err) => {
+    console.error(
+      "⚠️ [proceso] excepción no capturada:",
+      err.stack ?? err.message
+    );
+  });
+
+  let shuttingDown = false;
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`\n${signal} recibido, cerrando…`);
+    await Promise.allSettled([
+      bridge?.destroy(),
+      fluxerClient.destroy()
+    ]);
+    process.exit(0);
+  };
+
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.on(signal, () => shutdown(signal));
+  }
+
+  try {
+    await fluxerClient.login(config.fluxerToken);
+    bridge = await startBridge({
+      fluxerClient,
+      fluxerToken: config.fluxerToken
+    });
+  } catch (err) {
+    console.error("⚠️ no pude iniciar el bridge:", err.stack ?? err.message);
+    await Promise.allSettled([
+      bridge?.destroy(),
+      fluxerClient.destroy()
+    ]);
+    process.exit(1);
+  }
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = { startBridge };

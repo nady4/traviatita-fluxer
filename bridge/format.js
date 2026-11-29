@@ -290,6 +290,42 @@ function discordAttachmentsToFluxer(message) {
   return files;
 }
 
+async function readResponseBody(response, maxBytes) {
+  if (!response.body) return Buffer.alloc(0);
+
+  const contentLength = Number(response.headers?.get?.("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    await response.body.cancel?.();
+    return null;
+  }
+
+  const reader = response.body.getReader?.();
+  if (!reader) {
+    await response.body.cancel?.();
+    return null;
+  }
+
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = Buffer.from(value);
+      if (size + chunk.length > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(chunk);
+      size += chunk.length;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, size);
+}
+
 async function fluxerAttachmentsToDiscord(message, maxBytes) {
   const files = [];
   const fallback = [];
@@ -298,12 +334,17 @@ async function fluxerAttachmentsToDiscord(message, maxBytes) {
   for (const attachment of message.attachments?.values?.() ?? []) {
     if (files.length >= MAX_ATTACHMENTS) break;
     if (!attachment?.url) continue;
+    const remaining = maxBytes - total;
+    if (remaining <= 0) {
+      fallback.push(attachment.url);
+      continue;
+    }
 
     try {
       const response = await fetch(attachment.url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const buffer = Buffer.from(await response.arrayBuffer());
-      if (buffer.length > maxBytes || total + buffer.length > maxBytes) {
+      const buffer = await readResponseBody(response, remaining);
+      if (buffer === null) {
         fallback.push(attachment.url);
         continue;
       }

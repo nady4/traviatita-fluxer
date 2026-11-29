@@ -5,9 +5,9 @@ process.env.DISCORD_TOKEN ||= "test-discord-token";
 process.env.DISCORD_GUILD_ID ||= "test-discord-guild";
 process.env.FLUXER_GUILD_ID ||= "test-fluxer-guild";
 process.env.TOKEN ||= "test-fluxer-token";
-const { ChannelType, Events } = require("discord.js");
+const { ChannelType, Events, GatewayIntentBits } = require("discord.js");
 const { ChannelType: FluxerChannelType } = require("@fluxerjs/core");
-const { waitForDiscordReady } = require("./index");
+const { createDiscordClient, waitForDiscordReady } = require("./index");
 const config = require("./config");
 const { buildMapping, isExcluded } = require("./mapping");
 
@@ -18,6 +18,25 @@ test("bridge readiness resolves on discord.js clientReady", async () => {
   client.emit(Events.ClientReady);
 
   await ready;
+});
+
+test("Discord member cache is bounded while member intent stays enabled", () => {
+  const client = createDiscordClient();
+  const makeCache = client.options.makeCache;
+  const memberCache = makeCache(
+    class GuildMemberManager {},
+    null,
+    { name: "GuildMemberManager" }
+  );
+  const messageCache = makeCache(
+    class MessageManager {},
+    null,
+    { name: "MessageManager" }
+  );
+
+  assert.equal(memberCache.maxSize, 100);
+  assert.equal(messageCache.maxSize, 200);
+  assert.equal(client.options.intents.has(GatewayIntentBits.GuildMembers), true);
 });
 
 test("verification channels and generated tickets are excluded from the bridge", async () => {

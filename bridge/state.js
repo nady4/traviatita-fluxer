@@ -1,6 +1,8 @@
 const fs = require("fs");
 const path = require("path");
 
+const DEFAULT_MESSAGE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 function readJson(file, fallback) {
   try {
     const raw = fs.readFileSync(file, "utf8");
@@ -65,10 +67,10 @@ class WebhookStore extends JsonStore {
 }
 
 class MessageStore extends JsonStore {
-  constructor(file) {
+  constructor(file, maxAgeMs = DEFAULT_MESSAGE_MAX_AGE_MS) {
     super(file, {});
     this.pending = null;
-    this.prune();
+    this.prune(maxAgeMs);
   }
 
   get(sourceKey) {
@@ -86,7 +88,7 @@ class MessageStore extends JsonStore {
     this.saveSoon();
   }
 
-  prune(maxAgeMs = 7 * 24 * 60 * 60 * 1000) {
+  prune(maxAgeMs = DEFAULT_MESSAGE_MAX_AGE_MS) {
     const cutoff = Date.now() - maxAgeMs;
     let changed = false;
     for (const [key, entry] of Object.entries(this.data)) {
@@ -96,6 +98,12 @@ class MessageStore extends JsonStore {
       }
     }
     if (changed) this.save();
+  }
+
+  startPruning(maxAgeMs, intervalMs = 60 * 60 * 1000) {
+    const timer = setInterval(() => this.prune(maxAgeMs), intervalMs);
+    timer.unref?.();
+    return timer;
   }
 
   saveSoon() {

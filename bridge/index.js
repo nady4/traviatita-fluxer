@@ -2,6 +2,7 @@ const {
   Client: DiscordClient,
   Events: DiscordEvents,
   GatewayIntentBits,
+  Options,
   Partials
 } = require("discord.js");
 const {
@@ -23,7 +24,11 @@ function createDiscordClient() {
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.MessageContent
     ],
-    partials: [Partials.Message, Partials.Channel]
+    partials: [Partials.Message, Partials.Channel],
+    makeCache: Options.cacheWithLimits({
+      ...Options.DefaultMakeCacheSettings,
+      GuildMemberManager: 100
+    })
   });
 }
 
@@ -128,8 +133,11 @@ async function startBridge({ fluxerClient, fluxerToken }) {
   }
 
   const webhookStore = new WebhookStore(config.webhooksFile);
-  const messageStore = new MessageStore(config.messagesFile);
-  messageStore.prune(config.messageMaxAgeMs);
+  const messageStore = new MessageStore(
+    config.messagesFile,
+    config.messageMaxAgeMs
+  );
+  const pruneTimer = messageStore.startPruning(config.messageMaxAgeMs);
 
   const queues = new QueueManager();
   const webhooks = new WebhookManager({
@@ -156,7 +164,10 @@ async function startBridge({ fluxerClient, fluxerToken }) {
   console.log("✅ Bridge activo. Esperando mensajes nuevos…");
 
   return {
-    destroy: () => Promise.resolve(discordClient.destroy())
+    destroy: () => {
+      clearInterval(pruneTimer);
+      return Promise.resolve(discordClient.destroy());
+    }
   };
 }
 
@@ -218,4 +229,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { startBridge, waitForDiscordReady };
+module.exports = { createDiscordClient, startBridge, waitForDiscordReady };

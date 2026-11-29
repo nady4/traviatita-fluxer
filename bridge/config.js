@@ -61,7 +61,12 @@ const config = {
     "BRIDGE_CREATE_CATEGORY_NAME",
     "traviata 🍓"
   ),
-  exclude: list("BRIDGE_EXCLUDE"),
+  exclude: [
+    "💀．shit．armanda．says",
+    "🕹️．juegos",
+    "🔔．alertas﹒diy",
+    ...list("BRIDGE_EXCLUDE")
+  ],
   dataDir,
   webhooksFile: path.join(dataDir, "bridge-webhooks.json"),
   messagesFile: path.join(dataDir, "bridge-messages.json"),

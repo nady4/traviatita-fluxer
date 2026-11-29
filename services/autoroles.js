@@ -24,6 +24,7 @@ const UNICODE_EMOJI = {
   yellow_heart: "💛",
   orange_heart: "🧡",
   brown_heart: "🤎",
+  white_heart: "🤍",
   heart: "❤️",
   biohazard: "☣️",
   radioactive: "☢️",

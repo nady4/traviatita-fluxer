@@ -13,7 +13,7 @@ test("identity role message keeps chaser and femboy below cis", () => {
   assert.deepEqual(names.slice(cisIndex + 1, cisIndex + 3), ["chaser", "femboy"]);
   assert.deepEqual(
     identity.roles.slice(cisIndex + 1, cisIndex + 3).map((role) => role.emoji),
-    [":orange_heart:", ":brown_heart:"]
+    [":orange_heart:", ":white_heart:"]
   );
 });
 

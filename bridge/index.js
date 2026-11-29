@@ -47,6 +47,10 @@ function waitForReady(client, readyEvent, timeoutMs = 15000) {
   });
 }
 
+function waitForDiscordReady(client, timeoutMs = 15000) {
+  return waitForReady(client, DiscordEvents.ClientReady, timeoutMs);
+}
+
 async function startBridge({ fluxerClient, fluxerToken }) {
   if (config.fluxerToken !== fluxerToken) {
     throw new Error(
@@ -61,7 +65,7 @@ async function startBridge({ fluxerClient, fluxerToken }) {
   });
 
   try {
-    const discordReady = waitForReady(discordClient, DiscordEvents.Ready);
+    const discordReady = waitForDiscordReady(discordClient);
     await Promise.all([
       waitForReady(fluxerClient, FluxerEvents.Ready),
       discordClient.login(config.discordToken),
@@ -214,4 +218,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { startBridge };
+module.exports = { startBridge, waitForDiscordReady };

@@ -23,10 +23,10 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nady4/traviatita.git"
+    "url": "git+https://github.com/nady4/traviatita-fluxer.git"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": "22.19.0"
   },
   "dependencies": {
     "@fluxerjs/core": "^3.3.0",

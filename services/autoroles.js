@@ -22,13 +22,13 @@ const UNICODE_EMOJI = {
   purple_heart: "💜",
   green_heart: "💚",
   yellow_heart: "💛",
+  orange_heart: "🧡",
+  brown_heart: "🤎",
   heart: "❤️",
   biohazard: "☣️",
   radioactive: "☢️",
   mobile_phone_off: "📴",
-  black_heart: "🖤",
-  mag: "🔎",
-  ribbon: "🎀"
+  black_heart: "🖤"
 };
 
 function unicodeEmoji(shortcode) {

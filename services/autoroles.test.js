@@ -11,6 +11,10 @@ test("identity role message keeps chaser and femboy below cis", () => {
   const cisIndex = names.indexOf("cis");
 
   assert.deepEqual(names.slice(cisIndex + 1, cisIndex + 3), ["chaser", "femboy"]);
+  assert.deepEqual(
+    identity.roles.slice(cisIndex + 1, cisIndex + 3).map((role) => role.emoji),
+    [":orange_heart:", ":brown_heart:"]
+  );
 });
 
 test("configured identity roles are created only when absent", async () => {

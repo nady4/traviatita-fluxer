@@ -1,8 +1,10 @@
 const { Client, Events } = require("@fluxerjs/core");
 const config = require("./config");
 const { loadEvents } = require("./handlers/loadEvents");
+const { startRenderKeepAlive } = require("./utils/renderKeepAlive");
 
 async function main() {
+  const keepAlive = startRenderKeepAlive();
   const client = await Client.fromDiscovery("https://fluxer.app");
   let bridge;
 
@@ -42,7 +44,8 @@ async function main() {
       console.log(`\n${signal} recibido, cerrando...`);
       Promise.allSettled([
         bridge?.destroy(),
-        Promise.resolve(client.destroy())
+        Promise.resolve(client.destroy()),
+        keepAlive?.close()
       ]).finally(() => process.exit(0));
     });
   }

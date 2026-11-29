@@ -33,6 +33,10 @@ La configuración solicita 100 MB, el límite anunciado para Free. Compartir la 
 
 El empaquetador omite `.git`, `node_modules`, archivos `.env` y los JSON de estado generados; conserva `data/autoroles.json`, que contiene los identificadores de los mensajes de roles. No incluyas información privada en otros archivos del proyecto.
 
+## ☁️ Despliegue en Render
+
+En un web service de Render, el proceso expone `GET /health` en el puerto `PORT` y se consulta a sí mismo cada 30 segundos usando `RENDER_EXTERNAL_URL`. Render Free puede suspender servicios web inactivos; el keep-alive depende de que Render entregue esas solicitudes entrantes y no aplica a background workers. Si el servicio usa otro dominio público propio, se puede definir `SELF_PING_URL`.
+
 ## 🔐 Variables de entorno
 
 | Variable | Obligatoria | Descripción |
@@ -42,6 +46,7 @@ El empaquetador omite `.git`, `node_modules`, archivos `.env` y los JSON de esta
 | `DISCORD_TOKEN` | Para el bridge | Token del bot de Discord. Al configurarlo, `npm start` inicia también el bridge. |
 | `DISCORD_GUILD_ID` | Para el bridge | ID del servidor de Discord que se espeja. |
 | `FLUXER_GUILD_ID` | Para el bridge | ID del servidor de Fluxer que se espeja. |
+| `SELF_PING_URL` | No | URL pública propia que reemplaza `RENDER_EXTERNAL_URL` para el keep-alive de Render. |
 
 `GUILD_ID` y `FLUXER_GUILD_ID` normalmente tendrán el mismo ID si el bot principal y el bridge usan el mismo servidor de Fluxer.
 
